@@ -32,7 +32,7 @@ RCT_EXPORT_METHOD(connectIP:(NSString *)ip
         [connecter connectIP:ip port:[port intValue] connectState:^(ConnectState state) {
             if (state == CONNECT_STATE_CONNECTED) {
                 connected_ip = ip;
-                [[NSNotificationCenter defaultCenter] postNotificationName:@"GPrinterConnected" object:nil];
+                // [[NSNotificationCenter defaultCenter] postNotificationName:@"GPrinterConnected" object:nil];
                 successCallback(@[[NSString stringWithFormat:@"Connecting to printer %@", ip]]);
             } else {
                 errorCallback(@[[NSString stringWithFormat:@"Failed to connect to printer %@", ip]]);
