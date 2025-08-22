@@ -874,8 +874,16 @@ const GPrinterLegacy = {
       RNGPrinterLegacy.connectIP(
         host,
         port,
-        (printer: IGPrinterLegacy) => resolve(printer),
-        (error: Error) => reject(error)
+        (state: string, message: string) => {
+          if (state === 'CONNECTED') {
+            resolve({ host, port });
+          } else {
+            reject(new Error(`${state} | ${message}`));
+          }
+        },
+        (state: string, message: string) => {
+          reject(new Error(`${state} | ${message}`));
+        }
       )
     ),
 

@@ -5,6 +5,7 @@
 #import <React/RCTLog.h>
 #import "EthernetConnecter.h"
 #import "TscCommand.h"
+// #import "ConnecterManager.h"
 
 @implementation RNGPrinterLegacy
 
@@ -28,19 +29,73 @@ RCT_EXPORT_METHOD(connectIP:(NSString *)ip
                   withPort:(nonnull NSNumber *)port
                   success:(RCTResponseSenderBlock)successCallback
                   fail:(RCTResponseSenderBlock)errorCallback) {
-    @try {
-        [connecter connectIP:ip port:[port intValue] connectState:^(ConnectState state) {
-            if (state == CONNECT_STATE_CONNECTED) {
-                connected_ip = ip;
-                // [[NSNotificationCenter defaultCenter] postNotificationName:@"GPrinterConnected" object:nil];
-                successCallback(@[[NSString stringWithFormat:@"Connecting to printer %@", ip]]);
-            } else {
-                errorCallback(@[[NSString stringWithFormat:@"Failed to connect to printer %@", ip]]);
+    dispatch_async(dispatch_get_global_queue(0, 0), ^{
+        @try {
+            if (connecter == nil) {
+                connecter = [[EthernetConnecter alloc] init];
             }
-        }];
-    } @catch (NSException *exception) {
-        errorCallback(@[exception.reason]);
-    }
+            
+            [connecter connectIP:ip port:[port intValue] connectState:^(ConnectState state) {
+                NSString *stateMessage;
+                switch (state) {
+                    case CONNECT_STATE_CONNECTED: {
+                        stateMessage = @"CONNECTED";
+                        connected_ip = ip;
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            successCallback(@[stateMessage, [NSString stringWithFormat:@"Connecting to printer %@", ip]]);
+                        });
+                        break;
+                    }
+                    case CONNECT_STATE_DISCONNECT: {
+                        stateMessage = @"DISCONNECTED";
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            errorCallback(@[stateMessage, [NSString stringWithFormat:@"Printer %@ disconnected", ip]]);
+                        });
+                        break;
+                    }
+                    case CONNECT_STATE_CONNECTING: {
+                        stateMessage = @"CONNECTING";
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            errorCallback(@[stateMessage, [NSString stringWithFormat:@"Connecting to printer %@", ip]]);
+                        });
+                        break;
+                    }
+                    case CONNECT_STATE_TIMEOUT: {
+                        stateMessage = @"TIMEOUT";
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            errorCallback(@[stateMessage, [NSString stringWithFormat:@"Connection to printer %@ timed out", ip]]);
+                        });
+                        break;
+                    }
+                    case CONNECT_STATE_FAILT: {
+                        stateMessage = @"FAILED";
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            errorCallback(@[stateMessage, [NSString stringWithFormat:@"Failed to connect to printer %@", ip]]);
+                        });
+                        break;
+                    }
+                    case NOT_FOUND_DEVICE: {
+                        stateMessage = @"NOT_FOUND";
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            errorCallback(@[stateMessage, [NSString stringWithFormat:@"Printer %@ not found", ip]]);
+                        });
+                        break;
+                    }
+                    default: {
+                        stateMessage = @"UNKNOWN";
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            errorCallback(@[stateMessage, [NSString stringWithFormat:@"Unknown state for printer %@", ip]]);
+                        });
+                        break;
+                    }
+                }
+            }];
+        } @catch (NSException *exception) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                errorCallback(@[@"ERROR", exception.reason]);
+            });
+        }
+    });
 }
 
 RCT_EXPORT_METHOD(addStrToCommand:(NSString *)str

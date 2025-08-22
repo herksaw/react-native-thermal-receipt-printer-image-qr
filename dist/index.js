@@ -710,7 +710,16 @@ var GPrinterLegacy = {
     },
     connectPrinter: function (host, port) {
         return new Promise(function (resolve, reject) {
-            return RNGPrinterLegacy.connectIP(host, port, function (printer) { return resolve(printer); }, function (error) { return reject(error); });
+            return RNGPrinterLegacy.connectIP(host, port, function (state, message) {
+                if (state === 'CONNECTED') {
+                    resolve({ host: host, port: port });
+                }
+                else {
+                    reject(new Error("".concat(state, " | ").concat(message)));
+                }
+            }, function (state, message) {
+                reject(new Error("".concat(state, " | ").concat(message)));
+            });
         });
     },
     closeConn: function () {
