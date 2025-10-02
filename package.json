@@ -1,6 +1,6 @@
 {
   "name": "@conodene/react-native-thermal-receipt-printer-image-qr",
-  "version": "0.1.87",
+  "version": "0.2.0",
   "description": "Fork of react-native-thermal-receipt-printer. A React Native Library to support USB/BLE/Net printer (RN 0.74 support)",
   "main": "dist/index.js",
   "source": "dist/index.js",
@@ -56,7 +56,7 @@
     "typescript": "^4.0.2"
   },
   "peerDependencies": {
-    "@charles-johnson/react-native-ping": "1.2.15"
+    "ping-react-native": "1.3.2"
   },
   "author": "herksaw",
   "homepage": "https://github.com/herksaw/react-native-thermal-receipt-printer-image-qr#readme",

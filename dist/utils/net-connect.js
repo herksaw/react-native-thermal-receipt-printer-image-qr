@@ -1,3 +1,5 @@
+// @ts-ignore
+// import Ping from '@charles-johnson/react-native-ping';
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -34,8 +36,39 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
 };
-// @ts-ignore
-import Ping from '@charles-johnson/react-native-ping';
+// pingHelper.ts
+import { ICMP } from "ping-react-native";
+export function pingOnce(host, options) {
+    if (options === void 0) { options = {}; }
+    return __awaiter(this, void 0, void 0, function () {
+        return __generator(this, function (_a) {
+            return [2 /*return*/, new Promise(function (resolve, reject) {
+                    var _a, _b;
+                    var icmp = new ICMP({
+                        host: host,
+                        // packetSize: options.packetSize ?? 64,
+                        timeout: (_a = options.timeout) !== null && _a !== void 0 ? _a : 4000,
+                        count: 1, // single ping like Ping.start
+                    });
+                    var resolved = false;
+                    icmp.ping(function (res) {
+                        icmp.stop();
+                        if (!resolved && res.isEnded) {
+                            resolved = true;
+                            resolve(res);
+                        }
+                    });
+                    // Fallback reject in case nothing comes back
+                    setTimeout(function () {
+                        icmp.stop();
+                        if (!resolved) {
+                            reject(new Error("Ping timeout"));
+                        }
+                    }, ((_b = options.timeout) !== null && _b !== void 0 ? _b : 1000) + 500);
+                })];
+        });
+    });
+}
 export var connectToHost = function (ipAddress, timeout) {
     if (timeout === void 0) { timeout = 4000; }
     return new Promise(function (resolve, reject) { return __awaiter(void 0, void 0, void 0, function () {
@@ -55,7 +88,8 @@ export var connectToHost = function (ipAddress, timeout) {
                      * @returns
                      * @memberof Ping
                      */
-                    return [4 /*yield*/, Ping.start(ipAddress, { timeout: timeout })];
+                    // await Ping.start(ipAddress, { timeout: timeout });
+                    return [4 /*yield*/, pingOnce(ipAddress, { timeout: timeout })];
                 case 1:
                     /**
                      *
@@ -68,6 +102,7 @@ export var connectToHost = function (ipAddress, timeout) {
                      * @returns
                      * @memberof Ping
                      */
+                    // await Ping.start(ipAddress, { timeout: timeout });
                     _a.sent();
                     resolve(true);
                     return [3 /*break*/, 3];
